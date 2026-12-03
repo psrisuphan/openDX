@@ -1,0 +1,6 @@
+@OpenDX.Api_HostAddress = http://localhost:5139
+
+GET {{OpenDX.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
