@@ -7,3 +7,7 @@ docs/build_pdf.py
 
 # Local environment variables
 .env
+
+# Editor and IDE settings
+.vscode/
+.idea/
