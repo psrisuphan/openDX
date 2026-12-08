@@ -44,7 +44,62 @@ openDX/
 
 ## Getting started
 
-Setup instructions will be added once the local development environment is available.
+### Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Node.js](https://nodejs.org/) (current LTS) and npm
+- [Docker](https://www.docker.com/) with Docker Compose
+
+### 1. Start the database
+
+From the repository root, create a `.env` file from the example and set a username and password for the local PostgreSQL database:
+
+```bash
+cp .env.example .env
+```
+
+Then start PostgreSQL:
+
+```bash
+docker compose up -d
+```
+
+The database listens on `127.0.0.1:5432` and its data is kept in a Docker volume. To remove the database and all of its data, run `docker compose down -v`.
+
+> The `POSTGRES_*` values are applied only when the volume is first created. If you change them later, run `docker compose down -v` and start the database again.
+
+### 2. Configure the API
+
+The API reads its connection string from [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) during development. Use the same values as in your `.env` file:
+
+```bash
+cd server/OpenDX.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=<POSTGRES_DB>;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>"
+```
+
+In other environments, set the environment variable `ConnectionStrings__Default` instead.
+
+### 3. Run the API
+
+From `server/OpenDX.Api`:
+
+```bash
+dotnet run --launch-profile http
+```
+
+The API runs at `http://localhost:5139`.
+
+### 4. Run the client
+
+In a second terminal, from the repository root:
+
+```bash
+cd client
+npm install
+npm start
+```
+
+Open `http://localhost:4200`. During development, requests to `/api` are forwarded to the API by the Angular dev server (see `client/proxy.conf.json`).
 
 ## License
 
