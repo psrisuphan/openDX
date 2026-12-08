@@ -38,6 +38,7 @@ openDX/
 | Document | Description |
 |---|---|
 | [Software Requirements Specification v1.0](docs/openDX_SRS_v1.0.pdf) | Scope, functional and non-functional requirements (in Thai) |
+| [Architecture](docs/designs/architecture.md) | System structure, layers and conventions |
 | [Data model](docs/designs/data-model.md) | Database schema, constraints and indexes |
 | [Design notes](docs/designs/design-notes.md) | Design and implementation decisions |
 
