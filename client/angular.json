@@ -59,7 +59,8 @@
               "buildTarget": "openDX:build:production"
             },
             "development": {
-              "buildTarget": "openDX:build:development"
+              "buildTarget": "openDX:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"
