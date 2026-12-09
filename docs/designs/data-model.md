@@ -164,7 +164,7 @@ erDiagram
 
 ## sessions
 
-Session ของฉบับ Laravel Rust ซึ่งใช้ database นี้ร่วมกัน (ดู [shared-database.md](shared-database.md)) ฉบับ .NET ไม่ใช้ตารางนี้ login แต่ต้องสร้างด้วย EF Core migration และลบแถวตอน logout ทุกอุปกรณ์และเปลี่ยนรหัสผ่าน
+Session ของฉบับ Laravel Rust ซึ่งใช้ database นี้ร่วมกัน (ดู [shared-database.md](shared-database.md)) ฉบับ .NET ไม่ใช้ตารางนี้ login Laravel Rust สร้างตารางผ่าน migration และฉบับ .NET ลบแถวตอน logout ทุกอุปกรณ์และเปลี่ยนรหัสผ่าน
 
 | Column | Type | Null | Default | หมายเหตุ |
 |---|---|---|---|---|
@@ -221,7 +221,7 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 |---|---|---|---|---|
 | `id` | `uuid` | ไม่ | | PK |
 | `user_id` | `uuid` | ไม่ | | FK → `users`, `ON DELETE CASCADE` |
-| `category_id` | `uuid` | ไม่ | | FK → `categories`, `ON DELETE NO ACTION` |
+| `category_id` | `uuid` | ไม่ | | FK `(user_id, category_id)` → `categories(user_id, id)`, `ON DELETE NO ACTION` |
 | `recurring_rule_id` | `uuid` | ได้ | | FK → `recurring_rules`, `ON DELETE SET NULL` |
 | `occurrence_date` | `date` | ได้ | | วันของงวดตามปฏิทินของผู้ใช้ |
 | `title` | `text` | ไม่ | | 1–100 ตัวอักษร |
@@ -266,7 +266,7 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 - `effective_at` เป็น generated column จึงใส่ index ได้ ส่วนสถานะ Paid ทำเป็น generated column ไม่ได้ เพราะขึ้นกับ `now()`
 - ยกเลิกการยืนยันการจ่าย (FR-PE-05): ตั้ง `spent_at = null` เฉพาะเมื่อ `due_at > now()`
 - `category_id` ใช้ `NO ACTION` (ตรวจตอนจบคำสั่ง) ไม่ใช่ `RESTRICT` (ตรวจทันที) เพื่อให้การลบบัญชีที่ cascade ทั้ง categories และ transactions ในคำสั่งเดียวไม่ error
-- Foreign key ไม่ได้ตรวจว่า category เป็นของผู้ใช้คนเดียวกัน service ต้องตรวจตาม BR-07
+- Composite foreign key รับประกันว่า category เป็นของเจ้าของรายการ ส่วน service ตรวจเจ้าของและการเลือก category ที่ซ่อนไว้ตาม BR-07 และ BR-08
 - การค้นหา (FR-RP-05) ค้นใน `title`, `note` และ `tags` ด้วย `ILIKE '%คำค้น%'` ส่วนการกรองด้วย tag (FR-RP-07) เปรียบเทียบแบบไม่คำนึงถึงตัวพิมพ์ เช่น `EXISTS (SELECT 1 FROM unnest(tags) t WHERE lower(t) = lower(@tag))` ซึ่ง GIN index ช่วยไม่ได้ แต่ query ถูกจำกัดด้วย `user_id` อยู่แล้ว และข้อมูลต่อผู้ใช้มีไม่เกินหลักหมื่นรายการ (Assumption 1.7) จึงยังไม่ต้องมี index เฉพาะ
 
 ---
@@ -300,7 +300,7 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 |---|---|---|---|---|
 | `id` | `uuid` | ไม่ | | PK |
 | `user_id` | `uuid` | ไม่ | | FK → `users`, `ON DELETE CASCADE` |
-| `category_id` | `uuid` | ไม่ | | FK → `categories`, `ON DELETE NO ACTION` |
+| `category_id` | `uuid` | ไม่ | | FK `(user_id, category_id)` → `categories(user_id, id)`, `ON DELETE NO ACTION` |
 | `title` | `text` | ไม่ | | 1–100 ตัวอักษร |
 | `amount` | `numeric(9,2)` | ไม่ | | 0.01 – 9,999,999.99 |
 | `note` | `text` | ได้ | | 0–1,000 ตัวอักษร |

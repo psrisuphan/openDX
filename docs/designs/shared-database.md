@@ -10,20 +10,14 @@ Schema ของแต่ละตารางอยู่ใน [data-model.md]
 
 ## 1. ใครเป็นเจ้าของ schema
 
-- **EF Core migrations ของฉบับ .NET เป็นเจ้าของตารางที่ใช้ร่วมกันทั้งหมด** ได้แก่ `users`, `refresh_tokens`, `sessions`, `categories`, `transactions`, `attachments` และ `recurring_rules`
-- ฉบับ Laravel Rust **ห้าม** สร้าง แก้ หรือลบตารางเหล่านี้ด้วย migration ของตัวเอง รวมถึงห้ามใช้ `laravel::session::table!()`
-- ฉบับ Laravel Rust สร้างได้เฉพาะตารางภายในของ framework ที่ฉบับ .NET ไม่ใช้ เช่น ตาราง cache สำหรับ rate limiting และตารางบันทึก migration ของตัวเอง
-- เหตุผล: ถ้ามีสองที่แก้ schema ได้ migration ของสองฝั่งจะชนกัน และไม่มีที่ใดบอกได้ว่า schema ที่ถูกต้องคืออะไร
+- **Laravel Rust เป็นเจ้าของ migration ของตารางร่วมทั้งหมด** ได้แก่ `users`, `refresh_tokens`, `sessions`, `categories`, `transactions`, `attachments` และ `recurring_rules` โดยเพิ่มตามเฟส
+- ฉบับ .NET ใช้ EF Core map ตารางร่วมตาม contract นี้ และ deploy หลังการรัน migration จาก Rust สำเร็จ
+- การตัดสินใจ Rust-first นี้แทนข้อกำหนดเรื่องผู้สร้าง schema ใน SRS v1.1
 
 **ขั้นตอนเมื่อต้องเปลี่ยน schema**
-1. แก้ [data-model.md](data-model.md)
-2. สร้าง EF Core migration ในฉบับ .NET
-3. แก้โค้ดของทั้งสองแอปให้รองรับ
-4. Deploy migration ก่อน แล้วจึง deploy แอปทั้งสองตัว
-
-**ฉบับ Laravel Rust ได้ schema มาอย่างไร**
-- ตอนพัฒนา: รัน `dotnet ef database update` กับ PostgreSQL ใน `docker-compose.yml` หรือใช้ SQL ที่สร้างด้วย `dotnet ef migrations script --idempotent`
-- Production: migration รันเป็นขั้นตอนตอน deploy ของฉบับ .NET (architecture.md หัวข้อ 5) ฉบับ Laravel Rust ไม่ต้องรัน migration ของตารางร่วม
+1. อัปเดต [data-model.md](data-model.md) และเพิ่ม migration ใน repo Laravel Rust
+2. อัปเดต mapping และโค้ดของแต่ละแอปที่ใช้ตารางนั้น
+3. รัน `cargo run -- migrate` จาก repo Rust กับ PostgreSQL สำหรับพัฒนา ใน production ให้รัน migration จาก binary รุ่นที่จะ deploy หนึ่งครั้งก่อนอัปเดตทั้งสองแอป
 
 ## 2. Authentication
 
@@ -96,6 +90,6 @@ Schema ของแต่ละตารางอยู่ใน [data-model.md]
 
 ## 7. ผลกระทบที่ยอมรับ
 
-- ฉบับ Laravel Rust เปลี่ยน schema เองไม่ได้ ทุกการเปลี่ยนต้องผ่านฉบับ .NET
-- ใช้ feature ของ framework บางส่วนไม่ได้ (bcrypt, migration ของ session, `update_password`) ต้องเขียนเองแทน
+- การเปลี่ยน schema ร่วมทำผ่าน migration ของ Laravel Rust และตรวจผลกับ mapping ของ .NET
+- ใช้ feature ของ framework บางส่วนไม่ได้ (bcrypt, `update_password`) ต้องเขียนเองแทน
 - กฎทางธุรกิจถูก implement สองครั้ง ถ้าสองแอปทำไม่ตรงกัน ข้อมูลจะไม่สอดคล้อง ควรมี test case ชุดเดียวกันสำหรับกฎใน BR-02 ถึง BR-14
