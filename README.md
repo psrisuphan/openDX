@@ -4,6 +4,8 @@
 
 openDX is an open-source web application for recording and tracking personal daily expenses. It is designed mobile-first and can be used from any device through a web browser or installed as a Progressive Web App.
 
+A second edition built with Laravel Rust is in [psrisuphan/openDX-laravel-rust](https://github.com/psrisuphan/openDX-laravel-rust). Both editions share one database, so a user can sign in to either app with the same account and see the same data.
+
 > **Status:** In development (Phase 1). Features listed below describe the planned scope and are not yet complete.
 
 ## Features
@@ -21,8 +23,8 @@ openDX is an open-source web application for recording and tracking personal dai
 |---|---|
 | Frontend | Angular 22 |
 | Backend | ASP.NET Core Web API (.NET 10) |
-| Database | PostgreSQL |
-| File storage | Blob Storage (receipt photos) |
+| Database | PostgreSQL, shared with the Laravel Rust edition |
+| File storage | S3-compatible Blob Storage (receipt photos), shared with the Laravel Rust edition |
 
 ## Repository structure
 
@@ -37,10 +39,11 @@ openDX/
 
 | Document | Description |
 |---|---|
-| [Software Requirements Specification v1.0](docs/openDX_SRS_v1.0.pdf) | Scope, functional and non-functional requirements (in Thai) |
+| [Software Requirements Specification v1.1](docs/openDX_SRS_v1.1.pdf) | Scope, functional and non-functional requirements (in Thai) |
 | [Architecture](docs/designs/architecture.md) | System structure, layers and conventions |
 | [Data model](docs/designs/data-model.md) | Database schema, constraints and indexes |
 | [Design notes](docs/designs/design-notes.md) | Design and implementation decisions |
+| [Shared database](docs/designs/shared-database.md) | Rules both editions follow when sharing the database |
 
 ## Getting started
 
