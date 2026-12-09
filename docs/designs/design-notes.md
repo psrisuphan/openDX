@@ -1,8 +1,9 @@
 # Design notes
 
-การตัดสินใจเชิง design และ implementation ที่แยกออกมาจาก requirements (SRS v1.0)
+การตัดสินใจเชิง design และ implementation ที่แยกออกมาจาก requirements (SRS v1.1)
 เพื่อให้เอกสาร requirements บอกเฉพาะว่าระบบ **ต้องทำอะไร** ส่วนไฟล์นี้เก็บว่า **จะทำอย่างไร** และ **ทำไม**
 ส่วน schema ของ database อยู่ใน [data-model.md](data-model.md)
+Database ตัวนี้ใช้ร่วมกับฉบับ Laravel Rust กฎที่ทั้งสองฉบับต้องทำเหมือนกันอยู่ใน [shared-database.md](shared-database.md)
 
 ## Open-source และ configuration
 
@@ -28,7 +29,8 @@
 ## Authentication
 
 - **ไม่ใช้ ASP.NET Core Identity เต็มรูปแบบ** เพราะ Identity สร้างตารางของตัวเอง (`AspNetUsers` และอื่น ๆ) ซึ่งไม่ตรงกับตาราง `users` ที่ออกแบบไว้ และเราตั้งใจเขียน logic ของ authentication เองเพื่อการเรียนรู้
-- Hash password ด้วย `PasswordHasher<TUser>` จาก package `Microsoft.Extensions.Identity.Core` ซึ่งเรียกใช้แยกจาก Identity ได้ (PBKDF2 + salt) (NFR-05)
+- Hash password ด้วย `PasswordHasher<TUser>` จาก package `Microsoft.Extensions.Identity.Core` ซึ่งเรียกใช้แยกจาก Identity ได้ (PBKDF2 + salt) (NFR-05) ฉบับ Laravel Rust verify รูปแบบเดียวกันนี้ จึงห้ามเปลี่ยนอัลกอริทึมโดยไม่แก้ทั้งสองฉบับ
+- Logout ทุกอุปกรณ์และการเปลี่ยนรหัสผ่านต้องลบแถวในตาราง `sessions` ของฉบับ Laravel Rust ด้วย (shared-database.md หัวข้อ 2)
 - Refresh token เก็บใน database เป็นค่า hash (เช่น SHA-256) ไม่เก็บค่าจริง (BR-11)
 - แต่ละ session มี `session_id` (ในวงการเรียกว่า token family) เพื่อเพิกถอน refresh token ทั้งชุดเมื่อพบการใช้ token ซ้ำ (BR-11)
 - Lockout เขียนเองด้วย `failed_login_count` และ `lockout_end` (BR-10) ส่วน rate limit ของ endpoint login ใช้ rate limiting middleware ที่มีในตัว ASP.NET Core (`Microsoft.AspNetCore.RateLimiting`)
@@ -88,6 +90,7 @@
 ## Attachment
 
 - Blob key รูปแบบ `{user_id}/{random_id}.jpg` ส่วนท้ายเป็นค่าสุ่ม ไม่ใช้ชื่อไฟล์เดิมของผู้ใช้
+- Storage ต้องเป็นแบบ S3-compatible เพราะใช้ bucket เดียวกับฉบับ Laravel Rust ซึ่งไม่รองรับ Azure Blob Storage (shared-database.md หัวข้อ 4)
 - ตั้ง `Content-Type: image/jpeg` เป็น metadata ของไฟล์ตอน upload
 - Server อ่าน width, height และชนิดไฟล์จาก header ของรูปจริง ไม่เชื่อค่าจาก client
 
