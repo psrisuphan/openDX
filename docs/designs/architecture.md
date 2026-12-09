@@ -3,7 +3,7 @@
 โครงสร้างของระบบ แบ่งออกเป็นส่วนใดบ้าง แต่ละส่วนรับผิดชอบอะไร และส่วนต่าง ๆ คุยกันอย่างไร
 ใช้เป็นกติกาตอน implement: ถ้าไม่แน่ใจว่าโค้ดควรอยู่ตรงไหน ให้กลับมาดูเอกสารนี้
 
-- Requirements: [SRS v1.0](../openDX_SRS_v1.0.pdf)
+- Requirements: [SRS v1.1](../openDX_SRS_v1.1.pdf)
 - Schema ของ database: [data-model.md](data-model.md)
 - เหตุผลของการตัดสินใจรายเรื่อง: [design-notes.md](design-notes.md)
 
@@ -192,7 +192,7 @@ sequenceDiagram
 ### 3.10 File storage
 
 - `IFileStorage` มีเมธอด upload, delete, delete ตาม prefix และสร้าง signed URL
-- Development ใช้ implementation ที่เก็บไฟล์ในโฟลเดอร์ local, production ใช้ implementation ของ Blob Storage ที่เลือก เลือกผ่าน configuration ตอนลงทะเบียน DI
+- Development ใช้ implementation ที่เก็บไฟล์ในโฟลเดอร์ local, production ใช้ implementation ของ Object Storage แบบ S3-compatible (เช่นผ่าน `AWSSDK.S3`) เพราะใช้ bucket เดียวกับฉบับ Laravel Rust (shared-database.md) เลือกผ่าน configuration ตอนลงทะเบียน DI
 - เริ่มใช้ในเฟส 4
 
 ## 4. Frontend
@@ -253,7 +253,7 @@ client/src/app/
 | Frontend | `ng serve` + proxy | Static files บน hosting |
 | API | `dotnet run` / `dotnet watch` | Container หรือ app service แบบ scale-to-zero |
 | Database | PostgreSQL ใน `docker-compose.yml` | Managed PostgreSQL ที่มี backup อัตโนมัติ (NFR-12) |
-| File storage | โฟลเดอร์ local | Blob Storage |
+| File storage | โฟลเดอร์ local (หรือ MinIO เมื่อทดสอบร่วมกับฉบับ Laravel Rust) | Object Storage แบบ S3-compatible |
 | ค่าลับ | `dotnet user-secrets` | Environment variables |
 | Migration | `dotnet ef database update` | รันเป็นขั้นตอนตอน deploy ไม่รันอัตโนมัติตอน API start |
 

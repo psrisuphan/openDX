@@ -1,7 +1,7 @@
 # Data model
 
 Physical design ของ database (PostgreSQL) สำหรับ openDX
-อ้างอิง requirement จาก SRS v1.0 หัวข้อ 5 (Data Requirements) ส่วนเหตุผลของการตัดสินใจเชิง design อื่น ๆ อยู่ใน [design-notes.md](design-notes.md)
+อ้างอิง requirement จาก SRS v1.1 หัวข้อ 5 (Data Requirements) ส่วนเหตุผลของการตัดสินใจเชิง design อื่น ๆ อยู่ใน [design-notes.md](design-notes.md)
 
 ## Conventions
 
@@ -22,6 +22,7 @@ Physical design ของ database (PostgreSQL) สำหรับ openDX
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : has
+    users |o--o{ sessions : has
     users ||--o{ categories : owns
     users ||--o{ transactions : owns
     users ||--o{ recurring_rules : owns
@@ -119,7 +120,7 @@ erDiagram
 | `username` | `text` | ไม่ | | เก็บเป็นตัวพิมพ์เล็กเสมอ (FR-VA-07) |
 | `email` | `text` | ไม่ | | ค่าตามที่ผู้ใช้กรอก ใช้แสดงผล |
 | `normalized_email` | `text` | ไม่ | | `email.ToLowerInvariant()` ใช้ตรวจซ้ำและค้นหา |
-| `password_hash` | `text` | ไม่ | | PBKDF2 จาก `PasswordHasher<TUser>` ของ `Microsoft.Extensions.Identity.Core` (รวม salt และจำนวนรอบไว้ในค่าเดียว) |
+| `password_hash` | `text` | ไม่ | | PBKDF2 จาก `PasswordHasher<TUser>` ของ `Microsoft.Extensions.Identity.Core` (รวม salt และจำนวนรอบไว้ในค่าเดียว) ฉบับ Laravel Rust ใช้รูปแบบเดียวกัน (shared-database.md) |
 | `timezone` | `text` | ไม่ | `'Asia/Bangkok'` | ชื่อ IANA |
 | `failed_login_count` | `integer` | ไม่ | `0` | BR-10 |
 | `lockout_end` | `timestamptz` | ได้ | | ถูกล็อกเมื่อ `lockout_end > now()` |
@@ -158,6 +159,29 @@ erDiagram
 **หมายเหตุ**
 - Token จริงเป็นค่าสุ่ม 32 byte ส่งให้ client ครั้งเดียว ใช้ SHA-256 ได้เพราะ token มี entropy สูงจน brute force ไม่ได้ ต่างจาก password
 - แถวที่หมดอายุ หรือถูกเพิกถอนเกิน 1 วัน ลบใน lazy processing
+
+---
+
+## sessions
+
+Session ของฉบับ Laravel Rust ซึ่งใช้ database นี้ร่วมกัน (ดู [shared-database.md](shared-database.md)) ฉบับ .NET ไม่ใช้ตารางนี้ login แต่ต้องสร้างด้วย EF Core migration และลบแถวตอน logout ทุกอุปกรณ์และเปลี่ยนรหัสผ่าน
+
+| Column | Type | Null | Default | หมายเหตุ |
+|---|---|---|---|---|
+| `id` | `text` | ไม่ | | PK, session ID สุ่มจาก Laravel Rust |
+| `user_id` | `uuid` | ได้ | | FK → `users`, `ON DELETE CASCADE` null = ยังไม่ login |
+| `ip_address` | `text` | ได้ | | |
+| `user_agent` | `text` | ได้ | | |
+| `payload` | `text` | ไม่ | | ข้อมูลของ session ที่ framework เข้ารหัสไว้ |
+| `last_activity` | ตามนิยามของ framework | ไม่ | | ใช้ตรวจการหมดอายุ 30 วัน |
+
+**Constraints และ index**
+- `INDEX (user_id)` ใช้ลบ session ทั้งหมดของผู้ใช้
+- `INDEX (last_activity)` ใช้ล้าง session ที่หมดอายุ
+
+**หมายเหตุ**
+- ชื่อและชนิดของ column ต้องตรงกับที่ session store ของ Laravel Rust คาดไว้ ต้องตรวจจากนิยามจริงของ framework ก่อนสร้าง migration (เอกสารของ framework ระบุ `user_id` เป็น `bigint` แต่ตารางนี้ใช้ `uuid` ให้ตรงกับ `users.id`)
+- ฉบับ .NET ไม่ map ตารางนี้เป็น entity ใช้คำสั่ง SQL ตรง ๆ เช่น `DELETE FROM sessions WHERE user_id = @userId`
 
 ---
 
