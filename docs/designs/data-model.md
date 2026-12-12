@@ -222,7 +222,7 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 | `id` | `uuid` | ไม่ | | PK |
 | `user_id` | `uuid` | ไม่ | | FK → `users`, `ON DELETE CASCADE` |
 | `category_id` | `uuid` | ไม่ | | FK `(user_id, category_id)` → `categories(user_id, id)`, `ON DELETE NO ACTION` |
-| `recurring_rule_id` | `uuid` | ได้ | | FK → `recurring_rules`, `ON DELETE SET NULL` |
+| `recurring_rule_id` | `uuid` | ได้ | | FK → `recurring_rules`, `ON DELETE SET NULL` (ใช้ลบ rule ตรง ๆ ไม่ได้ ดูหมายเหตุของ `recurring_rules`) |
 | `occurrence_date` | `date` | ได้ | | วันของงวดตามปฏิทินของผู้ใช้ |
 | `title` | `text` | ไม่ | | 1–100 ตัวอักษร |
 | `amount` | `numeric(9,2)` | ไม่ | | 0.01 – 9,999,999.99 |
@@ -310,7 +310,7 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 | `frequency_interval` | `integer` | ไม่ | `1` | ทุกกี่หน่วย |
 | `start_date` | `date` | ไม่ | | วันของงวดแรก |
 | `end_date` | `date` | ได้ | | |
-| `generated_until` | `date` | ได้ | | Watermark: วันของงวดล่าสุดที่สร้างแล้ว null = ยังไม่เคยสร้าง |
+| `generated_until` | `date` | ได้ | | Watermark: ประมวลผลงวดถึงวันนี้แล้ว (รวมวันนี้) null = ยังไม่เคยประมวลผล |
 | `created_at` | `timestamptz` | ไม่ | | |
 | `updated_at` | `timestamptz` | ไม่ | | |
 
@@ -325,9 +325,17 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 - ไม่มี `deleted_at` เพราะการลบ rule ไม่ผ่าน Trash (FR-TR-04)
 - งวดที่ n คำนวณจาก `start_date` เสมอ เช่นรายเดือน `start_date.AddMonths(n × frequency_interval)` ห้ามบวกต่อจากงวดก่อนหน้า (BR-04)
 - ตอนสร้าง rule ตั้ง `generated_until = วันที่สร้าง rule - 1 วัน` ถ้า `start_date` อยู่ในอดีต เพื่อไม่ให้สร้างงวดย้อนหลัง (FR-RE-09) ถ้า `start_date` อยู่ในอนาคต ปล่อยเป็น null
-- ตัวสร้างงวดสร้างเฉพาะงวดที่ `occurrence_date > generated_until` และไม่เกิน `วันนี้ + 3 เดือน` หรือ `end_date` แล้วเลื่อน `generated_until` งวดที่ผู้ใช้ลบจึงไม่ถูกสร้างใหม่ (FR-RE-08)
-- แก้ rule (BR-09): ลบถาวรงวดที่ยังไม่ Paid และ `occurrence_date` หลังวันที่แก้ไข **รวมถึงงวดที่อยู่ใน Trash** แล้วตั้ง `generated_until` เป็นวันที่แก้ไขเพื่อสร้างใหม่ด้วยค่าใหม่
-- ลบ rule (FR-RE-06): ลบงวดที่ยังไม่ Paid ก่อน แล้วลบ rule งวดที่ Paid เหลืออยู่โดย `recurring_rule_id` เป็น null (`SET NULL`)
+- ตัวสร้างงวดสร้างเฉพาะงวดที่ `occurrence_date > generated_until` และไม่เกิน `วันนี้ + 3 เดือน` หรือ `end_date` แล้วเลื่อน `generated_until` ไปที่ `min(วันนี้ + 3 เดือน, end_date)` แม้ช่วงนั้นจะไม่มีงวดเลย งวดที่ผู้ใช้ลบจึงไม่ถูกสร้างใหม่ (FR-RE-08)
+  - `generated_until` จึงหมายถึง "ประมวลผลถึงวันนี้แล้ว" ไม่ใช่วันของงวดล่าสุด ทั้งสองแอปใช้เงื่อนไข `occurrence_date > generated_until` เหมือนกัน ผลจึงตรงกัน
+  - Lock rule ด้วย `SELECT ... FOR UPDATE` ก่อนสร้าง และ insert ด้วย `ON CONFLICT (recurring_rule_id, occurrence_date) DO NOTHING`
+  - Rule ที่ `generated_until >= min(วันนี้ + 3 เดือน, end_date)` ไม่ต้องประมวลผล ให้เทียบกับ `LEAST(...)` นี้ ไม่ใช่กับ `วันนี้ + 3 เดือน` อย่างเดียว ไม่อย่างนั้น rule ที่สิ้นสุดแล้วจะถูก lock ทุกครั้งที่โหลดหน้า
+- แก้ rule (BR-09): ทำในทรานแซกชันเดียวที่ lock rule ไว้ ขั้นแรกสร้างงวดที่ยังขาดจนถึงวันที่แก้ไขด้วย**ค่าเดิม** (ถ้า `generated_until` ค้างอยู่ก่อนวันนี้ งวดช่วงนั้นจะหายถาวร) จากนั้นลบถาวรงวดที่ยังไม่ Paid และ `occurrence_date` หลังวันที่แก้ไข **รวมถึงงวดที่อยู่ใน Trash** แล้วตั้ง `generated_until` เป็นวันที่แก้ไขเพื่อสร้างใหม่ด้วยค่าใหม่
+- ลบ rule (FR-RE-06): ในทรานแซกชันเดียว
+  1. ลบงวดที่ยังไม่ Paid (รวมที่อยู่ใน Trash และลบไฟล์รูปหลัง commit)
+  2. ตั้ง **ทั้ง** `recurring_rule_id` และ `occurrence_date` เป็น null ให้งวดที่ Paid ที่เหลือ
+  3. ลบ rule
+  - **ห้ามพึ่ง `ON DELETE SET NULL` อย่างเดียว:** SET NULL เปลี่ยนแค่ `recurring_rule_id` ทำให้ผิด `CHECK ((recurring_rule_id IS NULL) = (occurrence_date IS NULL))` (DR-05) การ `DELETE FROM recurring_rules` ตรง ๆ ขณะที่ยังมีงวด Paid จึง error (ตรวจแล้วบน PostgreSQL 17)
+- ลบบัญชี (FR-AC-04): ลบ `transactions` ของผู้ใช้ก่อนลบ `users` ในทรานแซกชันเดียว เพื่อไม่ให้ cascade ของ `recurring_rules` ไปตั้ง `recurring_rule_id = null` ให้งวดที่ยังไม่ถูกลบ
 
 ---
 
