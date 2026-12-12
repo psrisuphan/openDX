@@ -255,7 +255,7 @@ client/src/app/
 | Database | PostgreSQL ใน `docker-compose.yml` | Managed PostgreSQL ที่มี backup อัตโนมัติ (NFR-12) |
 | File storage | โฟลเดอร์ local (หรือ MinIO เมื่อทดสอบร่วมกับฉบับ Laravel Rust) | Object Storage แบบ S3-compatible |
 | ค่าลับ | `dotnet user-secrets` | Environment variables |
-| Migration | `dotnet ef database update` | รันเป็นขั้นตอนตอน deploy ไม่รันอัตโนมัติตอน API start |
+| Migration | binary ของ Laravel Rust คำสั่ง `migrate` | รันหนึ่งครั้งก่อน deploy ทั้งสองแอป |
 
 เลือก hosting จริงในเฟส 7 โดยต้องให้ frontend และ API อยู่ site เดียวกัน (Constraint 1.8)
 
