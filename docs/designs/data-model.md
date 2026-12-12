@@ -173,14 +173,14 @@ Session ของฉบับ Laravel Rust ซึ่งใช้ database นี
 | `ip_address` | `text` | ได้ | | |
 | `user_agent` | `text` | ได้ | | |
 | `payload` | `text` | ไม่ | | ข้อมูลของ session ที่ framework เข้ารหัสไว้ |
-| `last_activity` | ตามนิยามของ framework | ไม่ | | ใช้ตรวจการหมดอายุ 30 วัน |
+| `last_activity` | `timestamptz` | ไม่ | | ใช้ตรวจการหมดอายุ 30 วัน |
 
 **Constraints และ index**
 - `INDEX (user_id)` ใช้ลบ session ทั้งหมดของผู้ใช้
 - `INDEX (last_activity)` ใช้ล้าง session ที่หมดอายุ
 
 **หมายเหตุ**
-- ชื่อและชนิดของ column ต้องตรงกับที่ session store ของ Laravel Rust คาดไว้ ต้องตรวจจากนิยามจริงของ framework ก่อนสร้าง migration (เอกสารของ framework ระบุ `user_id` เป็น `bigint` แต่ตารางนี้ใช้ `uuid` ให้ตรงกับ `users.id`)
+- ชื่อและชนิดของ column ตรงกับที่ session store ของ Laravel Rust คาดไว้ และสร้างโดย migration ของ Laravel Rust (`user_id` เป็น `uuid` แทน `bigint` ตามเอกสารของ framework ให้ตรงกับ `users.id`)
 - ฉบับ .NET ไม่ map ตารางนี้เป็น entity ใช้คำสั่ง SQL ตรง ๆ เช่น `DELETE FROM sessions WHERE user_id = @userId`
 
 ---

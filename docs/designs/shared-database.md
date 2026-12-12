@@ -2,7 +2,7 @@
 
 ข้อตกลงสำหรับการใช้ PostgreSQL ตัวเดียวร่วมกันระหว่างสองฉบับของ openDX เพื่อให้ทั้งสองแอปพลิเคชันเห็นข้อมูลชุดเดียวกัน
 - ฉบับ Angular + ASP.NET Core (repository นี้, SRS v1.1)
-- ฉบับ Laravel Rust (โฟลเดอร์ `openDX-laravel-rust`, SRS LR 1.1)
+- ฉบับ Laravel Rust (repository [`psrisuphan/openDX-rust`](https://github.com/psrisuphan/openDX-rust), SRS LR 1.1)
 
 ผู้ใช้คนเดียวกัน login ได้ทั้งสองแอปด้วย username และรหัสผ่านเดียวกัน และเห็นรายการ category, recurring rule และรูปใบเสร็จชุดเดียวกัน
 
@@ -51,7 +51,7 @@ Schema ของแต่ละตารางอยู่ใน [data-model.md]
 ### ตาราง `sessions`
 
 - โครงสร้างต้องตรงกับที่ session store ของ Laravel Rust คาดไว้ (ดูหัวข้อ `sessions` ใน data-model.md) ยกเว้น `user_id` ที่เป็น `uuid` แทน `bigint`
-- ก่อนสร้าง migration ต้องดูนิยามจริงของ framework ก่อน เช่น ใช้ `to_sql()` ของ schema builder กับ `laravel::session::table!()` ในโปรเจกต์ทดลอง
+- Migration ของ Laravel Rust สร้างตารางนี้ตามนิยามของ session store (`last_activity` เป็น `timestamptz`)
 
 ## 3. กฎของข้อมูลที่ทั้งสองแอปต้องทำเหมือนกัน
 
@@ -74,6 +74,12 @@ Schema ของแต่ละตารางอยู่ใน [data-model.md]
   - ฉบับ Laravel Rust: filesystem แบบ `s3`
 - Key รูปแบบ `{user_id}/{random_id}.jpg` เก็บใน `attachments.blob_key` และตั้ง `Content-Type: image/jpeg`
 - แต่ละแอปออก signed URL เองด้วย credential ของ bucket เดียวกัน
+- Bucket เป็น private เสมอ ไม่เปิด public URL แต่ละแอปออก signed URL อายุ 10 นาที (FR-AT-04)
+- **ทั้งสองแอปต้องลบไฟล์ใน bucket ทุกครั้งที่ hard delete** เพราะ `ON DELETE CASCADE` ลบได้แค่แถวใน database (FR-AT-06)
+  - ลบรายการจาก Trash ทีละรายการ, Empty Trash และการล้าง Trash อัตโนมัติหลัง 7 วัน (BR-06): ลบไฟล์ตาม `blob_key` ของรายการที่ถูกลบ
+  - เปลี่ยนหรือลบรูปของรายการ: ลบไฟล์เดิมหลังบันทึกแถวใหม่สำเร็จ
+  - ลบบัญชี (FR-AC-04): ลบทุกไฟล์ใต้ prefix `{user_id}/`
+  - อ่าน `blob_key` ในทรานแซกชันเดียวกับที่ลบแถว แล้วลบไฟล์หลัง commit ถ้าลบไฟล์ไม่สำเร็จให้ทำต่อแบบ best-effort ไม่ rollback การลบข้อมูล ไฟล์ที่ค้างจะเก็บกวาดภายหลัง
 - ตอนพัฒนา ถ้าต้องการทดสอบข้อมูลร่วมกัน ให้ทั้งสองแอปใช้ MinIO ตัวเดียว เพราะโฟลเดอร์ local ของแต่ละแอปมองไม่เห็นไฟล์ของกันและกัน
 
 ## 5. ค่าคงที่ที่ต้องใช้ชุดเดียวกัน
