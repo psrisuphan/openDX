@@ -42,7 +42,7 @@ Schema ของแต่ละตารางอยู่ใน [data-model.md]
 |---|---|
 | Logout จากทุกอุปกรณ์ (FR-AC-02) | เพิกถอน `refresh_tokens` ทั้งหมดของผู้ใช้ และลบ `sessions` ทั้งหมดของผู้ใช้ |
 | เปลี่ยนรหัสผ่าน (FR-AC-03) | เพิกถอนและลบ login อื่นทั้งหมดในทั้งสองตาราง ยกเว้นของอุปกรณ์ที่กำลังเปลี่ยนรหัสผ่าน |
-| ลบบัญชี (FR-AC-04) | `ON DELETE CASCADE` ของทั้งสองตารางลบให้เอง |
+| ลบบัญชี (FR-AC-04) | `ON DELETE CASCADE` ของทั้งสองตารางลบให้เอง (ลบ `transactions` ก่อน `users` ตามหมายเหตุของ `recurring_rules` ใน data-model.md) |
 | Logout อุปกรณ์เดียว (FR-AC-01) | ทำเฉพาะตารางของแอปตัวเอง |
 
 - **ข้อจำกัดที่ยอมรับ:** access token ของฉบับ .NET ยังใช้ได้ไม่เกิน 15 นาทีหลังจากถูก logout จากแอป Laravel Rust เหมือนกรณี logout ทุกอุปกรณ์ในฉบับ .NET เอง
@@ -65,7 +65,7 @@ Schema ของแต่ละตารางอยู่ใน [data-model.md]
 | `tags` | `text[]` ไม่เกิน 10 ค่า ไม่ซ้ำกันแบบไม่คำนึงถึงตัวพิมพ์ |
 | `effective_at` | generated column ห้ามแอปใดเขียน |
 | Concurrency (NFR-09) | ใช้ `xmin` ทั้งสองแอป ฉบับ .NET ผ่าน EF Core ส่วนฉบับ Laravel Rust ใช้ raw SQL เช่น `UPDATE ... WHERE id = $1 AND xmin = $2::xid` จึงตรวจพบการแก้ไขจากอีกแอปด้วย |
-| Lazy processing (BR-06) | ทั้งสองแอปสร้างงวด recurring และล้าง Trash กับข้อมูลชุดเดียวกัน unique index `(recurring_rule_id, occurrence_date)` กันงวดซ้ำ แต่ไม่กันผลที่ต่างกัน **ทั้งสองแอปต้องใช้กฎเดียวกันทุกข้อ** (BR-04, BR-05, BR-14, FR-RE-09 และการใช้ timezone ของผู้ใช้) |
+| Lazy processing (BR-06) | ทั้งสองแอปสร้างงวด recurring และล้าง Trash กับข้อมูลชุดเดียวกัน unique index `(recurring_rule_id, occurrence_date)` กันงวดซ้ำ แต่ไม่กันผลที่ต่างกัน **ทั้งสองแอปต้องใช้กฎเดียวกันทุกข้อ** (BR-04, BR-05 ล่วงหน้า 3 เดือนตายตัว, BR-14, FR-RE-09 และการใช้ timezone ของผู้ใช้) รวมถึงความหมายของ `generated_until` (ประมวลผลถึงวันนี้แล้ว) และลำดับการลบ rule ตามหมายเหตุของ `recurring_rules` ใน data-model.md |
 
 ## 4. ไฟล์รูปใบเสร็จ
 
